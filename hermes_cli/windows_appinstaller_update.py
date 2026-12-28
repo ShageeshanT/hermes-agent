@@ -60,6 +60,9 @@ def main() -> int:
         print(json.dumps({"available": None, "error": f"package identity failed: {exc}"}))
         return 1
 
+    # The registered feed is known before the check runs. A failed check still reports it, so the
+    # desktop can stage from the feed instead of asking for a manual install.
+    known_source: dict[str, str] = {}
     try:
         source = package.get_app_installer_info()
         if source is None:
@@ -70,10 +73,11 @@ def main() -> int:
             }))
             return 1
         source_uri = source.uri.absolute_uri
+        known_source["source_uri"] = source_uri
         result = package.check_update_availability_async().get()
         availability = PackageUpdateAvailability(result.availability)
     except Exception as exc:
-        print(json.dumps({"available": None, "error": f"check failed: {exc}"}))
+        print(json.dumps({"available": None, "error": f"check failed: {exc}", **known_source}))
         return 1
 
     # Only AVAILABLE / REQUIRED mean "a newer package exists". NO_UPDATES is
@@ -88,7 +92,7 @@ def main() -> int:
         print(json.dumps({"available": True, "availability": availability.name, "source_uri": source_uri}))
         return 2
 
-    print(json.dumps({"available": None, "error": f"availability unknown: {availability.name}"}))
+    print(json.dumps({"available": None, "error": f"availability unknown: {availability.name}", **known_source}))
     return 1
 
 

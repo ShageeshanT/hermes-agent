@@ -93,6 +93,7 @@ export function parseCheckOutput(code: number, stdout: string): AppInstallerChec
 
   return {
     available: null,
-    error: parsed?.error || (code !== 0 ? `checker exited ${code}` : 'checker returned no availability')
+    error: parsed?.error || (code !== 0 ? `checker exited ${code}` : 'checker returned no availability'),
+    sourceUri: parsed?.source_uri
   }
 }
