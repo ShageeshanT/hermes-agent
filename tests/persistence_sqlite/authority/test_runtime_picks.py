@@ -16,6 +16,9 @@ from persistence.authority.runtime import (
     chat_pick_key,
     mutation_receipt_key,
 )
+from persistence.core.errors import AuthorityRefusal
+from persistence.sqlite.authority._runtime_picks import local_snapshot
+from persistence.sqlite.conversation._store.local import POLICY_PREFIX
 from tests.persistence_sqlite.authority._admission_support import BackendSeed, begin_epoch
 from tests.persistence_sqlite.authority._support import (
     counted_transactions,
@@ -159,3 +162,13 @@ def test_mark_deferred_pick_asked_refuses_an_undecodable_compare_value(store):
 def test_mark_deferred_pick_asked_is_one_write(store):
     stored = _seed_deferred(store)
     assert_one_write(store, lambda: store.runtime.mark_deferred_pick_asked(SID, stored=stored, confirm="tok-1"))
+
+
+@pytest.mark.parametrize("stored", ["{bad", "[]"])
+def test_an_unreadable_local_policy_receipt_is_refused(store, stored):
+    """Every pick and policy refresh reads this receipt; a corrupt one is the store's refusal (#177887)."""
+    holder = store.holder()
+    holder._execute_write(lambda conn: conn.execute(
+        "INSERT INTO state_meta(key,value) VALUES(?,?)", (POLICY_PREFIX + SID, stored)))
+    with holder._read_ctx() as conn, pytest.raises(AuthorityRefusal, match="storage_unavailable"):
+        local_snapshot(holder, conn, SID)
