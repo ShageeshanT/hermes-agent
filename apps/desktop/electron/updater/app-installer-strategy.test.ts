@@ -295,6 +295,16 @@ it.each([
   }
 )
 
+it('keeps the registered feed when the availability check fails', () => {
+  const stdout = '{"available":null,"error":"availability unknown: ERROR","source_uri":"https://registered.example/a.appinstaller"}'
+
+  expect(parseCheckOutput(1, stdout)).toEqual({
+    available: null,
+    error: 'availability unknown: ERROR',
+    sourceUri: 'https://registered.example/a.appinstaller'
+  })
+})
+
 it.each([
   ['stable', false, 'win32/stable/stable.appinstaller'],
   ['canary', true, 'win32/light/canary/canary.appinstaller']

@@ -83,6 +83,9 @@ def test_projection_outcomes(monkeypatch, capsys, state, code, available):
         if state == "no-source":
             assert payload["reason"] == "no-app-installer-source"
             assert ".appinstaller" in payload["error"]
+        # A check that failed after the feed was read still names it, so the desktop can stage from it (#176027).
+        known = "https://registered.example/updates.appinstaller" if state in ("UNKNOWN", "ERROR", "check-error") else None
+        assert payload.get("source_uri") == known
 
 
 def test_script_import_failure_json_and_exit(tmp_path):
