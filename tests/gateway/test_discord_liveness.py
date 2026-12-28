@@ -391,8 +391,8 @@ async def test_closed_transport_first_strike_forces_reconnect(monkeypatch, caplo
 
     assert calls == 1, f"first {reason} strike must escalate without a confirming strike"
     assert adapter._disconnecting is True
-    errors = [r.getMessage() for r in caplog.records if r.levelname == "ERROR"]
-    assert any("forcing reconnect" in m and reason in m for m in errors)
+    forced = [r for r in caplog.records if "forcing reconnect" in r.getMessage() and reason in r.getMessage()]
+    assert [r.levelname for r in forced] == ["WARNING"], "a reconnect the gateway schedules itself is not an ERROR"
 
     await adapter.disconnect()
 

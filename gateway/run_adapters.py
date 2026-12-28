@@ -47,6 +47,13 @@ if TYPE_CHECKING:  # string annotations only; never imported at runtime (cycle)
 
 # Log-record parity with the origin module.
 logger = logging.getLogger("gateway.run")
+
+
+def _fatal_adapter_log_level(adapter: BasePlatformAdapter) -> int:
+    """WARNING while the gateway still reconnects *adapter* by itself, ERROR once an operator has to act."""
+    return logging.WARNING if adapter.fatal_error_retryable else logging.ERROR
+
+
 _UNSET = object()  # "no per-profile human_delay snapshot": fall back to the primary's value
 # Slack on top of one connect budget per EXTEND_TIMEOUT_USEC step: covers the next preparation step.
 _SYSTEMD_BOOT_STEP_MARGIN_SECS = 30.0
@@ -390,8 +397,8 @@ class GatewayAdapterLifecycleMixin(GatewaySecondaryReconnectMixin):
                 adapter.platform.value, adapter.fatal_error_code or "unknown",
             )
             return
-        logger.error(
-            "Fatal %s adapter error (%s): %s", adapter.platform.value,
+        logger.log(
+            _fatal_adapter_log_level(adapter), "Fatal %s adapter error (%s): %s", adapter.platform.value,
             adapter.fatal_error_code or "unknown", adapter.fatal_error_message or "unknown error",
         )
         # Another poller on the token: reconnect on the contention table, or park it non-retryable once exhausted.
@@ -1592,7 +1599,8 @@ class GatewayAdapterLifecycleMixin(GatewaySecondaryReconnectMixin):
                 self._token_contention_reconnect_delay(f"{profile_name}:{platform.value}", adapter))
         finally:
             self._release_secondary_claims(profile_name, platform, adapter)
-        logger.error(
+        logger.log(
+            _fatal_adapter_log_level(adapter),
             "Fatal %s adapter error for multiplexed profile %s (%s)", platform.value, profile_name,
             adapter.fatal_error_code or "unknown",
         )

@@ -1507,7 +1507,8 @@ class DiscordAdapter(DiscordLiveGatesMixin, DiscordCommandSyncMixin, DiscordAuth
                 continue
             # Mark recovery before closing: Bot.start()'s done callback must not overwrite this reason.
             self._disconnecting = True
-            logger.error(
+            # WARNING: the gateway repairs this itself; the reconnect path logs ERROR when it gives up.
+            logger.warning(
                 "[%s] Discord Gateway WebSocket %s (%s, %d/%d); forcing reconnect",
                 self.name,
                 "transport closed" if terminal else "remained unhealthy",
