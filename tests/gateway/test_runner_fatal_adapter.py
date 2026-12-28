@@ -192,3 +192,23 @@ async def test_default_exit_policy_keeps_service_restart_verdict_on_stranded_ret
 
     runner.stop.assert_awaited()
     assert runner._exit_with_failure is True
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("retryable", "level"), [(True, "WARNING"), (False, "ERROR")])
+async def test_fatal_adapter_log_level_says_whether_an_operator_must_act(caplog, tmp_path, retryable, level):
+    """A failure the gateway repairs by reconnecting is not an ERROR to page someone about (#176386)."""
+    runner = GatewayRunner(GatewayConfig(
+        platforms={Platform.WHATSAPP: PlatformConfig(enabled=True, token="token")},
+        sessions_dir=tmp_path / "sessions",
+    ))
+    runner.stop = AsyncMock()
+    adapter = _RuntimeRetryableAdapter()
+    adapter._set_fatal_error("transport_stale", "transport stale", retryable=retryable)
+    runner.adapters = {Platform.WHATSAPP: adapter}
+    runner.delivery_router.adapters = runner.adapters
+
+    with caplog.at_level("INFO", logger="gateway.run"):
+        await runner._handle_adapter_fatal_error(adapter)
+
+    assert [r.levelname for r in caplog.records if r.getMessage().startswith("Fatal whatsapp adapter error")] == [level]
