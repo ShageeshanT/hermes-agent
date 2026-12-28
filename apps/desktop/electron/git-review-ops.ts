@@ -59,6 +59,10 @@ const GIT_CONFIG = [...REPO_PROGRAM_GIT_CONFIG, ...PLAIN_OUTPUT_GIT_CONFIG]
 
 const READ_GIT_CONFIG = [...READ_ONLY_GIT_CONFIG, ...GIT_CONFIG]
 
+// The pins above that simple-git has no rule for. It warns about such a key on every launch and refuses it in its
+// next major, so name them: any other unlisted key is still reported.
+const OWN_GIT_CONFIG_KEYS = ['core.alternateRefsCommand', 'diff.submodule', 'diff.suppressBlankEmpty']
+
 const readGitArgs = (args: string[]) => [...READ_GIT_CONFIG.flatMap(entry => ['-c', entry]), ...args]
 
 const ALLOWED_ENV_KEYS = new Set(SIMPLE_GIT_ALLOWED_ENV.map(key => key.toLowerCase()))
@@ -168,6 +172,7 @@ function simpleGitFor(cwd, gitBin, config: string[], read?: { env: NodeJS.Proces
   const unsafeBinary = Boolean(gitBin) || Array.isArray(binary)
 
   const git = simpleGit({
+    allowConfig: OWN_GIT_CONFIG_KEYS,
     allowEnvironment: [...SIMPLE_GIT_ALLOWED_ENV, ...(read?.pinned ?? [])],
     baseDir: cwd,
     binary,
